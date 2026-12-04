@@ -1,7 +1,7 @@
-/* DeepSeek Mobile — service worker (offline app shell) */
+/* DeepSeek Mobile 鈥?service worker (offline app shell) */
 'use strict';
 
-const VERSION = 'dsm-v1.0.0';
+const VERSION = 'dsm-v1.13e';
 const SHELL = [
   './',
   './index.html',
@@ -9,8 +9,12 @@ const SHELL = [
   './src/app.css',
   './src/core.js',
   './src/icons.js',
+  './src/phone-tools.js',
   './src/app.js',
+  './src/extras.js',
+  './src/phone.js',
   './src/voice.js',
+  './src/screenshot-editor.js',
   './src/chat.js',
   './src/settings.js',
   './src/history.js',

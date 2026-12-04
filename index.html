@@ -60,6 +60,9 @@
             <span class="spinner" id="startSpinner" hidden></span>
           </button>
 
+          <button type="button" class="btn-ghost phone-onboarding" data-phone-entry hidden>
+            <span data-icon="monitor"></span><span>设备操作</span>
+          </button>
           <a class="onboarding-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">
             <span data-i18n="getKey">还没有 API Key？前往 DeepSeek 开放平台获取</span>
             <span data-icon="external"></span>
@@ -138,6 +141,17 @@
           <button class="icon-btn tiny" id="installClose" aria-label="关闭"><span data-icon="close"></span></button>
         </div>
 
+        <div class="cmd-palette" id="cmdPalette" hidden></div>
+        <div class="phone-task-bar" id="phoneTaskBar" role="status" aria-live="polite" hidden>
+          <span class="phone-task-dot" aria-hidden="true"></span>
+          <div class="phone-task-info">
+            <b id="phoneTaskPhase">手机任务执行中</b>
+            <small id="phoneTaskDetail"></small>
+          </div>
+          <button type="button" class="phone-task-stop" id="phoneTaskStop">停止任务</button>
+        </div>
+        <div class="queue-list" id="queueList" hidden></div>
+
         <div class="attachments" id="attachments" hidden></div>
 
         <form class="composer" id="composer">
@@ -154,6 +168,9 @@
               </button>
             </div>
             <div class="composer-btns">
+              <button type="button" class="icon-btn queue-btn" id="btnQueue" aria-label="排队发送" hidden>
+                <span data-icon="listPlus"></span>
+              </button>
               <button type="button" class="icon-btn" id="btnAttach" aria-label="添加文件" data-i18n-aria="attach">
                 <span data-icon="paperclip"></span>
               </button>
@@ -205,7 +222,11 @@
     </section>
 
     <div class="popover" id="morePopover" role="menu" hidden>
+      <button role="menuitem" id="captureMenu" data-action="capture" hidden><span data-icon="image"></span><span id="captureMenuLabel">获取画面</span></button>
+      <button role="menuitem" data-phone-entry hidden><span data-icon="monitor"></span><span>设备操作</span></button>
       <button role="menuitem" data-action="rename"><span data-icon="edit"></span><span data-i18n="rename">重命名</span></button>
+      <button role="menuitem" data-action="shareChat"><span data-icon="share"></span><span data-i18n="shareCard">分享卡片</span></button>
+      <button role="menuitem" data-action="exportReplay"><span data-icon="play"></span><span data-i18n="exportReplay">导出回放 HTML</span></button>
       <button role="menuitem" data-action="exportChat"><span data-icon="download"></span><span data-i18n="exportChat">导出当前对话</span></button>
       <button role="menuitem" data-action="clearChat"><span data-icon="trash"></span><span data-i18n="clearChat">清空当前对话</span></button>
       <button role="menuitem" data-action="settings"><span data-icon="settings"></span><span data-i18n="settings">设置</span></button>
@@ -246,8 +267,12 @@
 
   <script src="src/core.js"></script>
   <script src="src/icons.js"></script>
+  <script src="src/phone-tools.js"></script>
   <script src="src/app.js"></script>
+  <script src="src/extras.js"></script>
+  <script src="src/phone.js"></script>
   <script src="src/voice.js"></script>
+  <script src="src/screenshot-editor.js"></script>
   <script src="src/chat.js"></script>
   <script src="src/settings.js"></script>
   <script src="src/history.js"></script>

@@ -1,189 +1,187 @@
-# DeepSeek 手机版
+# DeepSeek 手机版 · DeepSeek Mobile
 
-一个为手机屏幕重新设计的 DeepSeek 聊天应用（可安装的 PWA，另附 Android APK）。纯静态、无后端、无第三方依赖，使用**你自己的 DeepSeek API Key**，数据只保存在本机浏览器。
+> A mobile-first unofficial DeepSeek client: PWA + a minimal Android WebView shell.
+> Bring your own DeepSeek API key. No backend, no telemetry; chats stay on your device.
 
-灵感与功能对标 DeepSeek 官方开源的 [chat-demo](https://github.com/deepseek-ai/chat-demo)，但界面、交互与代码均为手机端重新实现。
+> 一个为手机屏幕重新设计的 DeepSeek 客户端：PWA + 极简 Android WebView 壳。  
+> 使用**你自己的 DeepSeek API Key**；没有后端，没有遥测，对话只保存在本机。
 
-> **非官方项目**，与 DeepSeek 官方无隶属关系。API 费用由你的 DeepSeek 账户承担。
+> **非官方项目**，与 DeepSeek 官方无隶属关系。DeepSeek 名称与标识归其所有者。
 
-| 对话 | 深度思考 | 联网搜索 |
-| --- | --- | --- |
-| ![欢迎页](screenshots/02-welcome.png) | ![思考中](screenshots/03-thinking.png) | ![搜索结果](screenshots/07-search.png) |
-| ![设置](screenshots/05-settings.png) | ![深色模式](screenshots/08-dark.png) | ![模型选择](screenshots/09-model-picker.png) |
+> 需要一段可直接用于仓库简介/Release 的短介绍？见 [OPEN-SOURCE-INTRO.md](OPEN-SOURCE-INTRO.md)。
+
+本仓库是 **1.13e 源码快照（2026-12-04，开发构建）**。  
+Android 手机操控仍是技术预览，不是商店正式版；规划中的首个基础版是 **1.14a**，路线见 [ROADMAP.md](ROADMAP.md)。
 
 ---
 
-## 直接安装 Android APK（已生成）
+## 截图
 
-不想部署、不想折腾浏览器，可以直接装 APK：
+| 聊天 | 深度思考 | 联网搜索 |
+| --- | --- | --- |
+| ![欢迎页](screenshots/02-welcome.png) | ![思考中](screenshots/03-thinking.png) | ![搜索结果](screenshots/07-search.png) |
 
-- **[DeepSeek-Mobile-1.0.3.apk](DeepSeek-Mobile-1.0.3.apk)** · 1.15 MB · Android 7.0（API 24）及以上
-- SHA-256：`C3F45FE751A7C07032D514A6F35E710243395BD116F2FA3B817A98A80E863059`
-- 已签名（v2 + v3），已 zipalign，已包含完整离线页面与图标
-- 1.0.3：应用图标替换为提供的图片（`assets/icon-source.webp`），并保留 1.0.2 的资源路径修复。
-- 1.0.2 修复：aapt2 在 Windows 上用 `-A` 打包 assets 时会写成 `assets/www\...`（混合分隔符），Android 的 AssetManager / ZipFile 都找不到 `assets/www/index.html`，于是启动只显示 `Not Found`。现在改为构建脚本自己用正斜杠 `/` 将网页资源写入 APK，并在 `res/raw` 里内置单文件页面作为兜底。
+| 分享卡片 | 平板双栏 | 指令面板 |
+| --- | --- | --- |
+| ![分享卡片](screenshots/17-share.png) | ![平板双栏](screenshots/20-tablet.png) | ![指令面板](screenshots/22-commands.png) |
 
-安装：
+手机操控预览：
 
-1. 把 APK 发到手机（微信文件传输 / 数据线 / 网盘）。
-2. 在文件管理器中点开，允许「安装未知应用」，安装即可。
-3. 或在电脑上（手机已开 USB 调试并授权）执行：
+| 读取当前页面 | 每一步确认 | 停止任务 |
+| --- | --- | --- |
+| ![读取页面](screenshots/phone-control-read.webp) | ![确认步骤](screenshots/phone-control-confirm.png) | ![停止任务](screenshots/phone-control-stop.png) |
 
-```bash
-adb install -r DeepSeek-Mobile-1.0.3.apk
-```
-
-
-
-安装后从桌面图标打开，全屏无地址栏，界面资源可离线加载（聊天仍需联网）。
+> 截图来自测试构建；不同 ROM 的系统界面会不同。
 
 ---
 
 ## 功能
 
-- **流式对话**：SSE 逐字输出，可随时停止；停止后保留已生成内容。
-- **深度思考**：`deepseek-flash` / `deepseek-v4-pro` 的思考过程实时展示，结束后折叠为「已深度思考（用时 x 秒）」；支持快速 / 标准 / 极致三档思考强度。
-- **联网搜索**：声明 `deepseek_web_search` + `deepseek_read_url` 服务端工具，展示搜索词、来源卡片与引用链接。
-- **图片理解**：拍照或从相册选图，自动压缩后以 base64 发送（仅 `deepseek-flash` 支持）。
-- **文件解析**：PDF / Word / PPT / Excel / TXT / Markdown / 代码等上传到 Files API，自动选择解析方式，按 `file_id` 引用。
-- **语音输入**：浏览器录音 → 16 kHz 单声道 WAV → `/v1/tools/asr` 转文字（≤ 120 秒）。
-- **朗读**：`/v1/tools/tts` 官方语音（stella / tide），失败时回退系统语音。
-- **本地历史**：IndexedDB 保存全部对话，支持搜索、置顶、重命名、删除、导出 / 导入 JSON。
-- **Markdown**：标题、列表、任务清单、表格、引用、代码块（语法高亮 + 一键复制）、链接、行内 / 块级公式（上标、下标、分数、根号）。
-- **手机细节**：安全区适配、软键盘自适应、触感反馈、下拉到底按钮、深浅色、字号调节、中英文切换。
-- **PWA**：离线应用外壳、桌面图标、快捷方式「新对话」。
+### 聊天与内容
 
-### 使用的 API
+- **流式对话**：SSE 逐字输出；可停止、重新生成、复制、引用、编辑重发、从回答处分叉。
+- **深度思考**：`deepseek-flash` / `deepseek-v4-pro` 的思考过程；思考强度可选。
+- **联网搜索**：`deepseek_web_search` / `deepseek_read_url`，展示搜索词、来源卡片和引用。
+- **图片与文件**：相册/拍照/文件选择；图片压缩后 base64 发送，文件走 Files API；支持 PDF/Office/文本/代码等。
+- **语音**：录音转 16 kHz WAV → ASR 填字；TTS 朗读（DeepSeek 官方声音，失败回退系统语音）。
+- **Markdown 渲染**：标题、列表、任务清单、表格、引用、代码块高亮、链接、行内/块级公式。
+- **本地历史**：IndexedDB 保存；搜索、置顶、重命名、删除、导入导出。
+- **分享与回放**：Canvas 分享卡 PNG；离线 HTML 回放（播放/暂停/进度/倍速）。
+- **外观与布局**：深/浅色、6 套主题色、自定义色、壁纸、字号、平板双栏、设置搜索、`/` 指令面板。
 
-当前实现基于 DeepSeek 官方 **OpenAI 兼容协议**（截至 2026-11 的文档）：
+### Android 设备操作
 
-| 功能 | 端点 |
-| --- | --- |
-| 对话 | `POST /chat/completions`（`stream: true`） |
-| 模型 | `GET /models` |
-| 文件 | `POST /files` → `{ file_id }` |
-| 语音识别 | `POST /v1/tools/asr` |
-| 语音合成 | `POST /v1/tools/tts` |
+**M0：系统 Intent（稳定）**
 
-- 默认 API 地址：`https://api.deepseek.com`
-- 默认模型：`deepseek-flash`（支持思考、图片、联网工具）；`deepseek-v4-pro` 文本推理更强但不支持图片
-- 联网工具通过 `tools: [{"type":"deepseek_web_search"},{"type":"deepseek_read_url"}]` 声明，由服务端执行，客户端不需要执行工具调用
-- 官方 chat-demo 使用的是 Anthropic Messages 协议；本应用使用等价的 OpenAI 兼容协议，请求参数按官方文档实现
+- 一次性闹钟、日历编辑页、地图目的地、文字分享、打开固定系统应用（时钟/日历/计算器/文件/设置）。
+- 每次操作有原生确认；`opened` 只表示“已请求打开系统页面”，不保证保存/发送。
 
-API 文档：<https://api-docs.deepseek.com> · 获取 Key：<https://platform.deepseek.com/api_keys>
+**1.13e 手机操控预览（实验性）**
 
----
+- 通过 Android `AccessibilityService` 读取当前页面，支持 `phone_screen`、`phone_tap`、`phone_type`、`phone_swipe`、`phone_global` 等工具。
+- 聊天内最多 **3 步**任务循环；每一步原生确认，可停止；离开目标应用/锁屏/超时/敏感页面会取消。
+- 已验证时钟、计算器、系统设置等基础场景；应用白名单、屏幕文本脱敏、元数据审计。
+- **限制**：应用前台、固定支持的应用/控件、无后台/熄屏自动操作、无 Shizuku/ADB/root、无 shell、无支付/密码自动操作、无任意 App 自动点击。不是 DSH Go 的完整替代。
 
-## 使用前须知
+### 图片接收与画面捕获
 
-1. **API Key 保存在浏览器 localStorage 中**（明文）。这是纯前端应用的必然取舍：Key 不会上传到任何第三方，但同一台设备上能打开此页面的人或扩展可能读到它。请勿在公共设备上保存 Key，用完可在「设置 → 数据 → 清空全部对话」并清除站点数据。
-2. **对话默认不带 `safety_check: high`**，使用 API 默认的内容安全级别；如需更严格审核可在请求中自行添加（当前界面未暴露该开关）。
-3. **费用**：对话按 token 计费；联网搜索、网页抓取、文件解析、ASR、TTS 另按官方价格计费。可在 DeepSeek 开放平台查看余额与用量。
-4. **搜索是否发生由模型决定**：打开「联网搜索」只代表允许模型联网，简单问题可能不触发搜索，因此不会显示来源。
-5. **文件与语音限制**（官方）：图片 ≤ 32 MB；文档 ≤ 100 MB / 1000 页；单次语音 ≤ 120 秒 / 8 MB；单次朗读 ≤ 10,000 字符。
+- Android 可接收系统分享的单张图片，预览后加入草稿。
+- 1.13a 起支持矩形裁剪、纯黑遮挡与撤销。
+- 1.13b 起 Android 14+ 可从聊天菜单主动“获取画面”，取一帧后停止；预览/裁剪/遮挡后由用户手动发送。
 
 ---
 
-## 常见问题
+## 快速开始
 
-**401 / API Key 无效**
-Key 错误、被删除或复制时多了空格。到「设置 → API」重新保存并用「测试连接」验证。
-
-**402 余额不足**
-到 DeepSeek 开放平台充值。
-
-**429 请求过于频繁 / 并发超限**
-稍后重试。免费或低额度账户的并发限制较低。
-
-**网络错误 / 一直转圈**
-检查手机网络；如果修改过 API 地址，确认地址可访问且支持跨域（DeepSeek 官方 API 已支持浏览器直接请求）。公司网络或代理可能拦截 `Authorization` 预检请求。
-
-**「安装到主屏幕」没有出现**
-PWA 安装要求 HTTPS（或 localhost）。局域网 HTTP 只能添加普通快捷方式。iOS 必须用 Safari 的分享菜单；Chrome iOS 不支持安装。
-
-**语音按钮点击没反应 / 无法录音**
-麦克风需要安全上下文（HTTPS 或 localhost）和浏览器权限；`file://` 下部分浏览器会直接拒绝。检查系统与浏览器的麦克风权限。
-
-**朗读没有声音**
-iOS 对自动播放有限制；如果官方 TTS 播放被拦截，会自动改用系统语音。仍无声时检查静音开关与媒体音量。
-
-**图片发不出去**
-图片只支持 `deepseek-flash`，应用会自动切换模型；`deepseek-v4-pro` 不接受图片。
-
-**本地打开的 HTML 每次都是新对话 / Key 丢失**
-部分浏览器对 `file://` 页面的存储相互隔离或禁止持久化。请改用 HTTPS 部署或局域网服务器方式。
-
-**换手机怎么迁移**
-「设置 → 数据 → 导出全部数据」，在新手机导入 JSON 即可（不含 API Key，Key 需重新填写）。
-
----
-
-## 目录结构
-
-```
-.
-├── index.html                  # 应用入口
-├── src/
-│   ├── app.css                 # 全部样式（含深色模式、安全区）
-│   ├── core.js                 # Markdown、代码高亮、公式、SSE、i18n（无 DOM，可单测）
-│   ├── icons.js                # 内联 SVG 图标
-│   ├── app.js                  # 应用外壳、设置、IndexedDB、API 客户端、UI 组件
-│   ├── chat.js                 # 消息渲染、流式对话、搜索来源、附件
-│   ├── voice.js                # 录音转 WAV + ASR、TTS 播放
-│   ├── settings.js             # 设置面板
-│   └── history.js              # 历史记录抽屉、导入导出
-├── sw.js                       # Service Worker（离线外壳）
-├── manifest.webmanifest        # PWA 清单
-├── assets/                     # PNG 图标
-├── deepseek-mobile.html        # 单文件构建（方式一）
-├── DeepSeek-Mobile-1.0.3.apk   # 已签名的 Android 安装包
-├── android/                    # 极简 WebView 壳（Java，无 Gradle 依赖）
-│   ├── java/com/deepseek/mobile/MainActivity.java
-│   ├── java/com/deepseek/mobile/LocalServer.java
-│   ├── AndroidManifest.xml
-│   ├── res/                    # 应用名与图标
-│   └── keystore/               # 发布签名密钥（含说明）
-├── server.mjs                  # 零依赖静态服务器（方式三）
-├── 启动服务器.bat               # Windows 一键启动
-├── tools/
-│   ├── build-single.mjs        # 生成单文件 HTML
-│   ├── build-apk.ps1           # 构建 APK（aapt2/javac/d8/apksigner）
-│   ├── fetch-file.mjs          # 带进度的下载小工具
-│   ├── make-icons.py           # 用 Pillow 重新生成图标
-│   ├── mock-server.mjs         # 本地模拟 API（开发/测试）
-│   └── e2e.mjs                 # 无头浏览器端到端截图测试
-├── tests/core.test.mjs         # 核心逻辑单元测试
-└── .github/workflows/pages.yml # GitHub Pages 自动部署
-```
-
-## 开发与测试
+### 方式一：单文件
 
 ```bash
-npm test                 # 24 项核心逻辑测试（Markdown / SSE / i18n / 格式化）
-npm run build            # 重新生成 deepseek-mobile.html
-npm start                # 本地服务器并打开浏览器
-npm run mock             # 启动模拟 API：http://127.0.0.1:8787
+node tools/build-single.mjs
 ```
 
-模拟 API 模式下，把「设置 → API 地址」改成 `http://127.0.0.1:8787`，Key 随便填，即可在不消耗额度的情况下检查界面、流式输出、搜索来源与朗读。
+把生成的 `deepseek-mobile.html` 传到手机，用浏览器打开。所有界面代码都在一个文件里；`file://` 下 Service Worker、麦克风、存储可能受限。
 
-端到端测试需要本机 Chrome/Edge 与远程调试端口：
+### 方式二：PWA / 静态托管
+
+把仓库部署到 HTTPS（GitHub Pages / Vercel / Netlify / Cloudflare Pages），手机浏览器打开后“安装应用/添加到主屏幕”。仓库自带 `.github/workflows/pages.yml`，推送到 `main` 后可自动部署。
+
+### 方式三：局域网预览
 
 ```bash
-# 1. 启动 npm start 与 npm run mock
-# 2. 启动 Edge（示例）
-msedge --headless=new --remote-debugging-port=9222 --user-data-dir=%TEMP%\dsm-edge about:blank
-# 3. 运行
+node server.mjs --port 8080 --open
+```
+
+手机与电脑同一 Wi-Fi，打开终端打印的局域网地址。局域网 HTTP 不适合正式安装 PWA。
+
+### Android APK
+
+本仓库**不包含签名 APK，也不包含私钥**。Android 构建需要 JDK 17、Android SDK Build-Tools 34、Platform 34，然后用你自己的 keystore 签名。完整步骤见 [BUILDING.md](BUILDING.md)。
+
+```bash
+npm test
+npm run build
+```
+
+---
+
+## 隐私与安全
+
+- API Key 保存在本机 `localStorage`，请求直接发往 `https://api.deepseek.com`（或你配置的兼容地址）；没有本项目后端。
+- 对话保存在本机 IndexedDB；换手机需手动导出/导入。
+- 开启手机操控/读屏后，**当前页面上可见的控件文本会发送给你选择的模型**；应用会做敏感信息遮挡，但不能保证覆盖所有情况。不要在支付、密码、验证码等页面开启或继续任务。
+- 无障碍服务是高权限能力；只在系统设置中由用户主动开启，可随时关闭。每次动作默认需要确认。
+- 不要在本仓库提交 API Key、keystore、密码、设备日志或含个人信息的截图。
+
+更多见 [SECURITY.md](SECURITY.md)。
+
+---
+
+## 仓库结构
+
+```text
+index.html                 # PWA 入口
+src/                       # 前端源码（core / chat / phone / settings / …）
+assets/                    # 图标（见 ASSETS.md）
+screenshots/               # README 截图
+tests/                     # 核心 + 设备工具单元测试
+tools/                     # 单文件构建、模拟 API、E2E、Android 构建
+android/                   # 无 Gradle 的 WebView 壳（Java）
+ROADMAP.md                 # 版本路线
+```
+
+脚本加载顺序：`core → icons → phone-tools → app → extras → phone → voice → chat → settings → history`。`index.html`、`tools/build-single.mjs`、`sw.js` 三处保持同步。
+
+---
+
+## 测试
+
+```bash
+npm test
+```
+
+当前快照的测试为 **24 项核心 + 20 项设备工具，共 44 项**。浏览器端到端测试需要本机 Chrome/Edge 与 CDP：
+
+```bash
 node tools/e2e.mjs
+node tools/e2e-v11.mjs
+node tools/e2e-phone.mjs
+```
 
+真机测试、构建和签名说明见 [BUILDING.md](BUILDING.md)。
 
+---
 
+## 路线
 
-## 许可与致谢
+| 版本 | 内容 |
+| --- | --- |
+| 1.13e | 当前源码快照：设备工具、无障碍 2–3 步预览、停止/审计、真实 API 最小烟测 |
+| 1.14a | 首个与 DSH Go 可比的手机操控基础版：读屏 + 点击/输入/打开应用 + 2–3 步任务、每步确认/停止/验证 |
+| 1.14b+ | 任务可靠性、输入/手势、截图/视觉、应用覆盖、后台/悬浮、可复刻能力 |
+| 1.15 | 发布收口：签名、权限/隐私、设备矩阵、回归、GitHub Releases/商店政策评估 |
 
-- 代码：[MIT](LICENSE)
-- 灵感与部分交互参考：[deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)（MIT）
-- API 文档：[api-docs.deepseek.com](https://api-docs.deepseek.com)
-- DeepSeek 名称与商标归其所有者所有；本项目为非官方客户端。
+详见 [ROADMAP.md](ROADMAP.md)。
 
-如果这个应用帮到了你，欢迎在 GitHub 上给项目点一个 Star。
+---
+
+## 贡献
+
+欢迎 Issue / PR。提交前请：
+
+1. 运行 `npm test`；
+2. 不提交 API Key、keystore、`.android-build/`、APK/idsig、个人设备数据；
+3. 涉及手机操控的改动必须说明权限、停止、取消和失败行为；
+4. 保持中英文 UI 文案同步（如适用）。
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+---
+
+## 许可
+
+- 代码：[MIT](LICENSE)。
+- 图标/截图：见 [ASSETS.md](ASSETS.md)；`assets/icon-source.webp` 为项目自有素材，不自动随 MIT 代码授权。
+- DeepSeek、DeepSeek Harness 等名称/标识归各自所有者；本项目为社区非官方客户端。
+- 本项目不包含 dsh-Go 的代码或素材。
+
+如果这个项目帮到你，欢迎在 GitHub 点一个 Star。

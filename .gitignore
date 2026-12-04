@@ -1,9 +1,24 @@
-.tmp-edge/
+# Local build output
 .android-build/
 android/build/
+android/build-test/
 android/assets/www/
+android/res/raw/deepseek_mobile.html
+deepseek-mobile.html
+.site-export/
 node_modules/
 *.log
+
+# Private signing material — never commit
+*.jks
+*.keystore
+*.p12
+android/keystore/
+*.apk
+*.apk.idsig
+
+# OS/editor noise
 .DS_Store
 Thumbs.db
-screenshots/_crop*
+.vscode/
+.idea/

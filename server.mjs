@@ -19,8 +19,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exec } from 'node:child_process';
+import { siteFiles } from './tools/site-files.mjs';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = await fsp.realpath(path.dirname(fileURLToPath(import.meta.url)));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -74,10 +75,10 @@ function safePath(urlPath) {
   } catch {
     return null;
   }
-  if (decoded === '/' || decoded === '') decoded = '/index.html';
-  const resolved = path.resolve(ROOT, '.' + path.posix.normalize(decoded));
-  if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) return null;
-  return resolved;
+  if (!decoded.startsWith('/')) return null;
+  const file = decoded === '/' ? 'index.html' : decoded.slice(1);
+  if (!siteFiles.has(file)) return null;
+  return path.join(ROOT, file);
 }
 
 async function handle(req, res) {
@@ -96,26 +97,16 @@ async function handle(req, res) {
 
   let stat;
   try {
+    if (await fsp.realpath(filePath) !== filePath) throw new Error('Linked site file');
     stat = await fsp.stat(filePath);
+    if (!stat.isFile()) throw new Error('Not a site file');
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not found: ' + req.url);
     return;
   }
 
-  let target = filePath;
-  if (stat.isDirectory()) {
-    target = path.join(filePath, 'index.html');
-    try {
-      stat = await fsp.stat(target);
-    } catch {
-      res.writeHead(404);
-      res.end('Not found');
-      return;
-    }
-  }
-
-  const ext = path.extname(target).toLowerCase();
+  const ext = path.extname(filePath).toLowerCase();
   const type = MIME[ext] || 'application/octet-stream';
   const headers = {
     'Content-Type': type,
@@ -130,7 +121,7 @@ async function handle(req, res) {
     res.end();
     return;
   }
-  fs.createReadStream(target).on('error', () => res.destroy()).pipe(res);
+  fs.createReadStream(filePath).on('error', () => res.destroy()).pipe(res);
 }
 
 function openBrowser(url) {
